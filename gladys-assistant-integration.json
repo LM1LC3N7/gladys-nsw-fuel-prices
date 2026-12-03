@@ -1,177 +1,265 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "NSW Fuel Prices (unofficial)",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial. Fuel prices in New South Wales and Tasmania from NSW FuelCheck.",
+    "fr": "Non officiel. Prix des carburants en Nouvelle-Galles du Sud et Tasmanie (NSW FuelCheck)."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-nsw-fuel-prices:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-nsw-fuel-prices/main/cover.png",
+  "categories": ["transport"],
+  "transports": ["cloud"],
+  "countries": ["AU"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "NSW FuelCheck fuel prices",
+        "fr": "Prix des carburants NSW FuelCheck"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Prices of the stations you follow and the cheapest price around a point, read from the Fuel API of API.NSW (NSW FuelCheck) with a free key and secret. The free plan allows 2 500 calls a month: this integration reads all prices in one call per interval (1 hour at least), counts its calls and stops at 2 300 until the next month. Source: NSW FuelCheck, NSW Government. Not affiliated with nor endorsed by the NSW Government; prices as reported by the stations, check the price at the pump.",
+        "fr": "Prix des stations suivies et prix le plus bas autour d'un point, lus avec la Fuel API d'API.NSW (NSW FuelCheck), clé et secret gratuits. L'offre gratuite permet 2 500 appels par mois : cette intégration lit tous les prix en un appel par intervalle (1 heure au moins), compte ses appels et s'arrête à 2 300 jusqu'au mois suivant. Source : NSW FuelCheck, gouvernement de Nouvelle-Galles du Sud. Sans lien avec le gouvernement de Nouvelle-Galles du Sud ni approuvé par lui ; prix tels que déclarés par les stations, vérifiez le prix à la pompe."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://api.nsw.gov.au/Product/Index/22",
+          "label": {
+            "en": "Fuel API on API.NSW (free subscription)",
+            "fr": "Fuel API sur API.NSW (abonnement gratuit)"
+          }
+        },
+        {
+          "url": "https://www.fuelcheck.nsw.gov.au/",
+          "label": {
+            "en": "NSW FuelCheck (station codes)",
+            "fr": "NSW FuelCheck (codes des stations)"
+          }
+        },
+        {
+          "url": "https://api.nsw.gov.au/Home/Terms",
+          "label": {
+            "en": "API.NSW terms",
+            "fr": "Conditions d'API.NSW"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "API key",
+        "fr": "Clé d'API"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The API key of your API.NSW app subscribed to the Fuel API. Kept by Gladys in its database, never shown again, sent only to api.onegov.nsw.gov.au.",
+        "fr": "La clé d'API de votre application API.NSW abonnée à la Fuel API. Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à api.onegov.nsw.gov.au."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "api_secret",
+      "type": "secret",
+      "label": {
+        "en": "API secret",
+        "fr": "Secret d'API"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "The API secret of the same app. Kept by Gladys in its database, never shown again, sent only to api.onegov.nsw.gov.au.",
+        "fr": "Le secret d'API de la même application. Gardé par Gladys dans sa base, jamais réaffiché, envoyé seulement à api.onegov.nsw.gov.au."
+      },
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "region",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Region",
+        "fr": "Région"
+      },
+      "description": {
+        "en": "New South Wales only (smaller answer), or New South Wales and Tasmania (needed for a Tasmanian station). One call either way.",
+        "fr": "Nouvelle-Galles du Sud seule (réponse plus petite), ou Nouvelle-Galles du Sud et Tasmanie (nécessaire pour une station de Tasmanie). Un appel dans les deux cas."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "nsw",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "nsw",
+          "label": {
+            "en": "New South Wales",
+            "fr": "Nouvelle-Galles du Sud"
+          }
+        },
+        {
+          "value": "nsw_tas",
+          "label": {
+            "en": "New South Wales and Tasmania",
+            "fr": "Nouvelle-Galles du Sud et Tasmanie"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "fuel_types",
+      "type": "string",
+      "label": {
+        "en": "Fuel types",
+        "fr": "Carburants"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "FuelCheck fuel codes, separated by commas, 6 at most: E10, U91, P95, P98, DL, PDL, E85, B20, LPG... Empty: E10, U91, DL.",
+        "fr": "Codes de carburant FuelCheck, séparés par des virgules, 6 au plus : E10, U91, P95, P98, DL, PDL, E85, B20, LPG... Vide : E10, U91, DL."
+      },
+      "placeholder": {
+        "en": "e.g. E10, U91, DL",
+        "fr": "ex. E10, U91, DL"
+      },
+      "required": false
+    },
+    {
+      "key": "stations",
+      "type": "string",
+      "label": {
+        "en": "Stations followed",
+        "fr": "Stations suivies"
+      },
+      "description": {
+        "en": "FuelCheck station codes, separated by commas, 10 at most; a Tasmanian station is written TAS:code. Each one becomes a device with one price per fuel type.",
+        "fr": "Codes de stations FuelCheck, séparés par des virgules, 10 au plus ; une station de Tasmanie s'écrit TAS:code. Chacune devient un appareil avec un prix par carburant."
+      },
+      "placeholder": {
+        "en": "e.g. 1234, 5678",
+        "fr": "ex. 1234, 5678"
+      },
+      "required": false
+    },
+    {
+      "key": "refresh_hours",
+      "type": "number",
+      "label": {
+        "en": "Read interval (hours)",
+        "fr": "Intervalle de lecture (heures)"
+      },
+      "description": {
+        "en": "From 1 to 24 hours. One call per read, plus a token about twice a day: about 800 calls a month at 1 hour.",
+        "fr": "De 1 à 24 heures. Un appel par lecture, plus un jeton environ deux fois par jour : environ 800 appels par mois à 1 heure."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 1,
+      "min": 1,
+      "max": 24
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language",
+        "fr": "Langue"
+      },
+      "description": {
+        "en": "Language of the device and feature names.",
+        "fr": "Langue des noms des appareils et des fonctions."
+      },
+      "required": false,
+      "default": "en",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        }
+      ]
+    },
+    {
+      "key": "nearby",
+      "type": "section",
+      "label": {
+        "en": "Cheapest nearby (optional)",
+        "fr": "Le moins cher autour (facultatif)"
+      },
+      "description": {
+        "en": "A circle around a point: for each fuel type, the lowest price updated within 7 days and the station that has it, on one device. Leave the latitude and longitude empty to turn it off.",
+        "fr": "Un cercle autour d'un point : pour chaque carburant, le prix le plus bas mis à jour depuis 7 jours et la station qui l'affiche, sur un appareil. Laissez la latitude et la longitude vides pour le désactiver."
+      }
+    },
+    {
+      "key": "nearby_latitude",
+      "type": "number",
+      "label": {
+        "en": "Latitude",
+        "fr": "Latitude"
+      },
+      "description": {
+        "en": "Center of the circle (decimal degrees, negative: south).",
+        "fr": "Centre du cercle (degrés décimaux, négatif : sud)."
+      },
+      "placeholder": {
+        "en": "e.g. -33.8688",
+        "fr": "ex. -33.8688"
+      },
+      "required": false,
+      "min": -44,
+      "max": -28
+    },
+    {
+      "key": "nearby_longitude",
+      "type": "number",
+      "label": {
+        "en": "Longitude",
+        "fr": "Longitude"
+      },
+      "description": {
+        "en": "Center of the circle (decimal degrees).",
+        "fr": "Centre du cercle (degrés décimaux)."
+      },
+      "placeholder": {
+        "en": "e.g. 151.2093",
+        "fr": "ex. 151.2093"
+      },
+      "required": false,
+      "min": 140.9,
+      "max": 154
+    },
+    {
+      "key": "nearby_radius_km",
+      "type": "number",
+      "label": {
+        "en": "Radius (km)",
+        "fr": "Rayon (km)"
+      },
+      "description": {
+        "en": "From 1 to 50 km.",
+        "fr": "De 1 à 50 km."
+      },
+      "required": false,
+      "default": 5,
+      "min": 1,
+      "max": 50
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "test",
+      "label": {
+        "en": "Show the last read / try the key again",
+        "fr": "Voir la dernière lecture / réessayer la clé"
       },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
-      ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "timeout_seconds": 10
     }
   ]
 }

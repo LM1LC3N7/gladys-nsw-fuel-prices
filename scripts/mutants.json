@@ -1,0 +1,230 @@
+[
+  {
+    "name": "refusal: only invalid_client",
+    "file": "src/fuelapi.js",
+    "from": "return typeof code === 'string' && /^invalid_client$/i.test(code.trim());",
+    "to": "return true;"
+  },
+  {
+    "name": "refusal: only 401/400",
+    "file": "src/fuelapi.js",
+    "from": "if (answer.status !== 401 && answer.status !== 400) return false;",
+    "to": ""
+  },
+  {
+    "name": "json content type",
+    "file": "src/fuelapi.js",
+    "from": "if (!/\\bjson\\b/i.test(type))",
+    "to": "if (false)"
+  },
+  {
+    "name": "body cut while streaming",
+    "file": "src/fuelapi.js",
+    "from": "    if (size > max) {\n      await reader.cancel().catch(() => {});\n      return null;\n    }",
+    "to": ""
+  },
+  {
+    "name": "cents lower bound",
+    "file": "src/fuelapi.js",
+    "from": "return n >= PRICE_CENTS_MIN && n <= PRICE_CENTS_MAX ? n : null;",
+    "to": "return n <= PRICE_CENTS_MAX ? n : null;"
+  },
+  {
+    "name": "price without time skipped",
+    "file": "src/fuelapi.js",
+    "from": "if (cents === null || updatedAt === null) {",
+    "to": "if (cents === null) {"
+  },
+  {
+    "name": "latest price wins",
+    "file": "src/fuelapi.js",
+    "from": "if (!before || before.updatedAt < updatedAt)",
+    "to": "if (true)"
+  },
+  {
+    "name": "DST earlier instant",
+    "file": "src/fuelapi.js",
+    "from": "const valid = [11, 10]",
+    "to": "const valid = [10, 11]"
+  },
+  {
+    "name": "token lifetime bounded",
+    "file": "src/fuelapi.js",
+    "from": "return { token, lifetime: Math.min(lifetime, TOKEN_MAX) };",
+    "to": "return { token, lifetime };"
+  },
+  {
+    "name": "budget check",
+    "file": "src/app.js",
+    "from": "    if (this.budgetLeft() <= 0) return false;\n    this.persisted.quota.calls += 1;",
+    "to": "    this.persisted.quota.calls += 1;"
+  },
+  {
+    "name": "count saved before the call",
+    "file": "src/app.js",
+    "from": "    this.persisted.quota.calls += 1;\n    await this.persist();",
+    "to": "    this.persisted.quota.calls += 1;"
+  },
+  {
+    "name": "month never goes back",
+    "file": "src/app.js",
+    "from": "if (month > this.persisted.quota.month)",
+    "to": "if (month !== this.persisted.quota.month)"
+  },
+  {
+    "name": "token reused",
+    "file": "src/app.js",
+    "from": "this.token.endMono - TOKEN_MARGIN > mono",
+    "to": "false"
+  },
+  {
+    "name": "token margin",
+    "file": "src/app.js",
+    "from": "this.token.endMono - TOKEN_MARGIN > mono",
+    "to": "this.token.endMono > mono"
+  },
+  {
+    "name": "token tied to credentials",
+    "file": "src/app.js",
+    "from": "if (this.token && this.token.print === print && this.token.endMono",
+    "to": "if (this.token && this.token.endMono"
+  },
+  {
+    "name": "fresh token 401 is not retried",
+    "file": "src/app.js",
+    "from": "if (answer?.kind === 'auth' && !token.fresh) {",
+    "to": "if (answer?.kind === 'auth') {"
+  },
+  {
+    "name": "kept token 401 retried",
+    "file": "src/app.js",
+    "from": "if (answer?.kind === 'auth' && !token.fresh) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "refused stops runCycle",
+    "file": "src/app.js",
+    "from": "async runCycle(gen) {\n    if (gen !== this.gen || this.refused) return;",
+    "to": "async runCycle(gen) {\n    if (gen !== this.gen) return;"
+  },
+  {
+    "name": "stored refusal needs both prints",
+    "file": "src/app.js",
+    "from": "      stored.a === this.credentialPrint(config, 'a').slice(0, 2) &&\n",
+    "to": ""
+  },
+  {
+    "name": "in-process full print decides",
+    "file": "src/app.js",
+    "from": "if (this.refusedFull !== null) this.refused = this.refusedFull === print;\n    else this.refused",
+    "to": "this.refused"
+  },
+  {
+    "name": "pause before calls",
+    "file": "src/app.js",
+    "from": "if (this.pausedFor() > 0) return { ok: false, kind: 'paused' };",
+    "to": ""
+  },
+  {
+    "name": "Retry-After respected",
+    "file": "src/app.js",
+    "from": "if (Number.isFinite(result.retryAfter) && result.retryAfter > duration)\n      duration = result.retryAfter;",
+    "to": ""
+  },
+  {
+    "name": "pause bounded",
+    "file": "src/app.js",
+    "from": "duration = Math.min(PAUSE_MAX, Math.max(PAUSE_MIN, duration));",
+    "to": "duration = Math.max(PAUSE_MIN, duration);"
+  },
+  {
+    "name": "runCycle waits for due",
+    "file": "src/app.js",
+    "from": "const left = Math.max(this.pausedFor(mono0), (this.nextDueMono ?? mono0) - mono0);",
+    "to": "const left = this.pausedFor(mono0);"
+  },
+  {
+    "name": "restart waits the interval",
+    "file": "src/app.js",
+    "from": "wait = Math.min(interval, Math.max(0, last + interval - wall));",
+    "to": "wait = 0;"
+  },
+  {
+    "name": "future /data not believed",
+    "file": "src/app.js",
+    "from": "else if (isTime(last) && last > this.now()) {",
+    "to": "else if (false) {"
+  },
+  {
+    "name": "unreadable /data waits",
+    "file": "src/app.js",
+    "from": "wait = Math.max(0, this.startMono + interval - mono);",
+    "to": "wait = 0;"
+  },
+  {
+    "name": "dedupe on source mark",
+    "file": "src/app.js",
+    "from": "if (this.persisted.published[id] === mark) return;",
+    "to": ""
+  },
+  {
+    "name": "price max age",
+    "file": "src/app.js",
+    "from": "if (!price || readAt - price.updatedAt > PRICE_MAX_AGE) {",
+    "to": "if (!price) {"
+  },
+  {
+    "name": "nearby max age",
+    "file": "src/app.js",
+    "from": "if (!price || at - price.updatedAt > NEARBY_MAX_AGE) continue;",
+    "to": "if (!price) continue;"
+  },
+  {
+    "name": "nearby radius",
+    "file": "src/app.js",
+    "from": "if (d > nearby.radiusKm) continue;",
+    "to": ""
+  },
+  {
+    "name": "nearby tie to nearest",
+    "file": "src/app.js",
+    "from": "(price.cents === before.cents && d < before.distanceKm)",
+    "to": "false"
+  },
+  {
+    "name": "empty answer is an outage",
+    "file": "src/app.js",
+    "from": "else if (data.prices.size === 0) failureResult = { ok: false, kind: 'empty' };",
+    "to": ""
+  },
+  {
+    "name": "cache used for new config",
+    "file": "src/app.js",
+    "from": "mono - this.cache.readMono <= CACHE_KEEP",
+    "to": "false"
+  },
+  {
+    "name": "not created: no state",
+    "file": "src/app.js",
+    "from": "if (!created.has(ids.device)) continue;",
+    "to": ""
+  },
+  {
+    "name": "token 401 without invalid_client is a pause",
+    "file": "src/app.js",
+    "from": "if (answer.kind === 'auth') answer.kind = 'http';",
+    "to": ""
+  },
+  {
+    "name": "credential colon refused",
+    "file": "src/config.js",
+    "from": "if (text.includes(':')) return { error: 'credential_invalid' };",
+    "to": ""
+  },
+  {
+    "name": "tasmania needs v2",
+    "file": "src/config.js",
+    "from": "if (region === 'nsw' && stations.some((s) => s.state !== 'NSW')) {",
+    "to": "if (false) {"
+  }
+]

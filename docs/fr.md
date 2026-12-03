@@ -1,67 +1,75 @@
-# Template de démonstration
+# NSW Fuel Prices (non officiel)
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Les prix des carburants de Nouvelle-Galles du Sud (et de Tasmanie) dans Gladys : les prix des stations que vous
+suivez, et le prix le plus bas de chaque carburant autour d'un point. Lus dans **NSW FuelCheck** avec la Fuel API
+d'API.NSW.
 
-## Ce que vous obtenez
+> Source : NSW FuelCheck, gouvernement de Nouvelle-Galles du Sud (Department of Customer Service), via la Fuel API
+> d'API.NSW. Cette intégration est sans lien avec le gouvernement de Nouvelle-Galles du Sud et n'est pas approuvée par
+> lui. Prix tels que déclarés par les stations : vérifiez le prix à la pompe.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+Cette intégration n'a jamais été testée avec une vraie clé : elle suit la documentation d'API.NSW, et ses tests
+jouent une Fuel API scriptée.
+
+## Ce qu'il faut
+
+Un compte API.NSW gratuit : inscrivez-vous sur https://api.nsw.gov.au, créez une application, abonnez-la à la **Fuel
+API** (offre gratuite) et copiez sa **clé d'API** et son **secret d'API**. Tous deux sont gardés par Gladys dans sa
+base, jamais réaffichés, et envoyés seulement à api.onegov.nsw.gov.au.
+
+Codes des stations : cherchez une station sur https://www.fuelcheck.nsw.gov.au ; son code est le code de station
+FuelCheck. Une station de Tasmanie s'écrit `TAS:code` et demande la région « Nouvelle-Galles du Sud et Tasmanie ».
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+| Champ                   | Sens                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Clé d'API, secret d'API | De votre application API.NSW abonnée à la Fuel API (obligatoires).                              |
+| Région                  | Nouvelle-Galles du Sud seule (par défaut), ou Nouvelle-Galles du Sud et Tasmanie.               |
+| Carburants              | Codes FuelCheck, 6 au plus : E10, U91, P95, P98, DL, PDL, E85, B20, LPG... Vide : E10, U91, DL. |
+| Stations suivies        | Codes de stations, 10 au plus ; chacune devient un appareil avec un prix par carburant.         |
+| Intervalle de lecture   | 1 à 24 heures (1 par défaut).                                                                   |
+| Le moins cher autour    | Latitude, longitude et rayon (1 à 50 km, 5 par défaut) d'un cercle ; facultatif.                |
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Appareils
 
-## Actions
+- **Un appareil par station suivie** (au nom FuelCheck une fois lu) : un prix par carburant, en dollars australiens
+  par litre (1.899 pour 189,9 c/L). Un prix de plus de 30 jours, absurde ou sans heure n'est pas publié : inconnu,
+  jamais 0.
+- **Carburant le moins cher autour** (si un cercle est défini) : pour chaque carburant, le prix le plus bas mis à jour
+  depuis 7 jours dans le cercle, et la station qui l'affiche (enseigne, nom, adresse, distance). À égalité, la station
+  la plus proche.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Une valeur est publiée quand la station a changé son prix ou l'a confirmé (nouvelle heure FuelCheck).
 
-## Scènes
+## Quota : 2 500 appels par mois
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+L'offre gratuite permet 2 500 appels par mois, appel du jeton compris. L'intégration :
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- lit **tous les prix en un appel** par intervalle, quel que soit le nombre de stations, une fois
+  par heure au plus (un essai de plus dans le même tour seulement quand un jeton gardé d'avant est refusé) ; le jeton (environ 12 heures) est réutilisé, soit environ 800 appels par mois à 1 heure ;
+- compte ses appels dans `/data`, par mois civil de Sydney, avant le départ de chaque appel, et **s'arrête à 2 300**
+  jusqu'au premier jour du mois suivant (une marge pour les autres usages de la même clé, qu'elle ne voit pas) ;
+- ne lit jamais plus tôt (tant que `/data` peut être écrit ; l'état dit le contraire) après un redémarrage, une reconnexion, une configuration enregistrée (les prix lus depuis
+  moins de 2 heures resservent sans appel) ou un appui sur le bouton de test ;
+- met tous les appels en pause après un 429 (Retry-After respecté), un 5xx ou une autre réponse inattendue : 15 ou
+  30 minutes, doublées à chaque fois, 6 heures au plus.
 
-## Tableau de bord
+## Clé refusée
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+Quand API.NSW refuse la clé ou le secret (`invalid_client` au jeton), plus rien n'est envoyé : l'état le dit et
+l'intégration attend de nouveaux identifiants, ou un appui sur **Voir la dernière lecture / réessayer la clé** (un
+essai par appui). Un jeton refusé sur l'appel des prix n'est pas un refus de la clé : un nouveau jeton, un essai de
+plus, puis une pause.
 
-## Dépannage
+## État et bouton de test
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+L'état donne l'heure de la dernière lecture, les stations introuvables ou sans prix actuel, les appels comptés ce
+mois-ci et la prochaine lecture. Le bouton de test montre la même chose ; il n'appelle l'API que pour réessayer des
+identifiants refusés.
+
+## Vie privée
+
+La clé, le secret et le jeton n'apparaissent jamais dans les journaux, l'état ni `/data`. Le centre du cercle n'est
+jamais journalisé. `/data` garde l'heure de la dernière lecture, le compte des appels, une pause, les noms des
+stations et ce qui a été publié ; une clé refusée n'y est gardée que sous deux empreintes salées de 8 bits.
