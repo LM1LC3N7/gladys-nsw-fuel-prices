@@ -1,6 +1,6 @@
 {
   "name": "gladys-nsw-fuel-prices",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Unofficial NSW fuel prices integration for Gladys Assistant: prices of the stations you follow and the cheapest nearby, from the NSW FuelCheck Fuel API of API.NSW (New South Wales and Tasmania).",
   "type": "module",
