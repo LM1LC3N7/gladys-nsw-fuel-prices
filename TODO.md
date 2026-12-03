@@ -50,3 +50,7 @@
   (republished in Discovery, the core keeps the name of a created device).
 - **Mutants**: `scripts/mutants.json` (38), all killed on 2026-12-03 (`node scripts/mutants.mjs`).
 - **No widget, no scene trigger, no `location: true`** in 0.1.0 (the circle center is typed by the user).
+
+## Next patch
+
+- Review r1 minors (`_lots/lot26/reviews/nsw-fuel-prices-r1.md`): header of `src/store.js` copied from another module; status says "next read in 1 h" when the budget is spent until next month; an unreadable /data restarts the count from 0 (should be a low fallback budget); a config saved during the first read loses it and delays prices by one interval; prices followed up to 30 days (7 for "around"): keep or align.
